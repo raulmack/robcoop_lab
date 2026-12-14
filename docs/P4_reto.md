@@ -107,7 +107,8 @@ prácticas 1 a 3 no se tocan.
 
 > Si `git push` pide usuario y contraseña o da «Invalid username or token», el acceso a GitHub ha
 > caducado: `gh auth login` (elegid **Login with a web browser**), después `gh auth setup-git`, y
-> repetid el `git push`.
+> repetid el `git push`. Desde WSL el navegador no se abre solo: `gh` escribe un código de 8 letras;
+> abrid https://github.com/login/device en Windows y pegadlo.
 
 Compilar dentro del contenedor (hay ejecutables nuevos) y comprobar:
 
@@ -373,6 +374,7 @@ ejecución en Gazebo.
 | «FASE 4 NO completada» y un robot parado con «Filtro de seguridad: obstáculo delante» | El robot averiado le corta el paso hacia su centroide. Son puntos parciales; es raro, repetid el intento |
 | La misión termina con «Nadie ha averiado un robot en 45 s» | Se lanzó con `averia:=profesor` y nadie ejecutó `ros2 run robcoop_lab averia tb3_i` |
 | `git`: «fatal: not a git repository» | Estáis dentro del contenedor (`[SIM]`/`[REAL]` en el prompt). Las órdenes `git` van en otra terminal de Ubuntu, en `~/robcoop-docker/ws/src/robcoop_lab` |
+| `git push`: «Invalid username or token» | El acceso a GitHub ha caducado: `gh auth login` (**Login with a web browser**; si no se abre, https://github.com/login/device en Windows con el código que da), `gh auth setup-git` y repetid el push |
 | `git tag p4`: «tag 'p4' already exists» | Ya la creasteis antes: `git tag -f p4 && git push -f origin p4` |
 | `Package 'robcoop_lab' not found` o no existe `check_p4` | Falta compilar tras el paso 0: `cb` |
 | En real, los robots no acaban donde dice RViz | Robots mal colocados en sus marcas al lanzar `p4_real` |
