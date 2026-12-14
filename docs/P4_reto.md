@@ -98,9 +98,16 @@ Como en la P2 y la P3, en la terminal de Ubuntu (WSL), *fuera* del contenedor:
 cd ~/robcoop-docker/ws/src/robcoop_lab
 git status -s                        # no debe salir nada: si sale, commit y push antes de seguir
 git fetch plantilla
-git checkout plantilla/main -- . ':!robcoop_lab/consensus_law.py' ':!robcoop_lab/formations.py' ':!robcoop_lab/graphs.py' ':!robcoop_lab/auction_law.py' ':!robcoop_lab/tasks.py' ':!robcoop_lab/coverage_law.py' ':!resultados'
+git checkout plantilla/main -- . ':!robcoop_lab/consensus_law.py' ':!robcoop_lab/formations.py' ':!robcoop_lab/graphs.py' ':!robcoop_lab/auction_law.py' ':!robcoop_lab/tasks.py' ':!robcoop_lab/coverage_law.py'
 git commit -m "P4: material de la plantilla" && git push
 ```
+
+Trae el material del reto y la carpeta vacía `resultados/p4/`; vuestros resultados de las
+prácticas 1 a 3 no se tocan.
+
+> Si `git push` pide usuario y contraseña o da «Invalid username or token», el acceso a GitHub ha
+> caducado: `gh auth login` (elegid **Login with a web browser**), después `gh auth setup-git`, y
+> repetid el `git push`.
 
 Compilar dentro del contenedor (hay ejecutables nuevos) y comprobar:
 
@@ -113,6 +120,8 @@ ros2 run robcoop_lab check_p4
 `check_p4` debe dar **5/6**: la configuración inicial es válida, las tres leyes pasan y las cuatro
 misiones se completan; solo falla la justificación, que aún no habéis escrito. Si falla alguna de
 las leyes, arregladla antes de seguir (`check_p1`, `check_p2`, `check_p3` dicen qué función es).
+Mientras no sea 6/6, `ros2 run` termina con la línea `[ros2run]: Process exited with failure 1`:
+es normal, solo indica que algún bloque ha fallado.
 
 > El prompt debe empezar por **`[SIM]`**. Si pone `[REAL]`, ejecutad `modo_sim`.
 
@@ -167,6 +176,14 @@ ros2 run robcoop_lab check_p4
 Debe dar **6/6**. La última parte juega cuatro misiones (puntos A, B, C y unos aleatorios,
 averiando cada vez un robot distinto) y escribe el tiempo de cada fase y el tiempo medio.
 
+Guardad la configuración. Las órdenes `git` van **fuera del contenedor**: en otra terminal de
+Ubuntu, sin `[SIM]` en el prompt (dentro del contenedor git dice «not a git repository»):
+
+```bash
+cd ~/robcoop-docker/ws/src/robcoop_lab
+git add robcoop_lab/reto_config.py && git commit -m "P4: configuración y justificación" && git push
+```
+
 Para pensar (no hay que entregarlo aparte, va en `POR_QUE`):
 
 * ¿Cuánto baja el tiempo de la formación al triplicar la ganancia? ¿Y al volver a triplicarla?
@@ -174,6 +191,7 @@ Para pensar (no hay que entregarlo aparte, va en `POR_QUE`):
 * ¿La mejor configuración en simulación es la mejor para los robots reales? Pensad en lo que
   visteis con los robots en las prácticas 1 a 3 antes de subir las ganancias al máximo: en la
   demostración hay dos intentos y el ensayo dura 5 minutos.
+* Con tres robots, ¿por qué `anillo` y `completo` dan el mismo tiempo? Dibujad los dos grafos.
 * Una referencia: una misión bien configurada baja de **60 s** de media en `check_p4`.
 
 ## Paso 3 · Misión completa en Gazebo (30 min)
@@ -183,6 +201,10 @@ Para pensar (no hay que entregarlo aparte, va en `POR_QUE`):
 ```bash
 ros2 launch robcoop_lab p4_sim.launch.py
 ```
+
+Si en la misión los robots no avanzan y sale «el LiDAR marca 0.12 m en todos los rayos», vuestra
+GPU no dibuja bien el LiDAR simulado: Ctrl+C y relanzad con
+`ros2 launch robcoop_lab p4_sim.launch.py render:=software` (más lento, pero mide bien).
 
 **Terminal 2** (la misión):
 
@@ -198,11 +220,14 @@ Termina solo, escribe el marcador y guarda `resultados/p4/sim_reto.csv` y `.json
 marcador:
 
 ```bash
-ros2 run robcoop_lab plot_p4 ~/ws/src/robcoop_lab/resultados/p4/sim_reto.csv
+ros2 run robcoop_lab plot_p4 ~/ws/src/robcoop_lab/resultados/p4/sim_reto.csv --show
 ```
 
 Guarda `sim_reto.png` (una arena por fase y la línea de tiempo de la misión) y
-`sim_reto_marcador.md`. Los tiempos deben parecerse a los de `kinsim_p4` con los mismos puntos.
+`sim_reto_marcador.md`; con `--show` además abre la figura en una ventana. También podéis verla
+desde Windows: en la terminal de Ubuntu, `cd ~/robcoop-docker/ws/src/robcoop_lab/resultados/p4`
+y `explorer.exe .` abre la carpeta. Los tiempos deben parecerse a los de `kinsim_p4` con los
+mismos puntos (`kinsim_p4 --disposicion … --semilla … --averia …`).
 
 **Antes de cada misión, relanzad la simulación** (Ctrl+C en la terminal 1 y otra vez `p4_sim`):
 la misión siempre sale de las marcas. Si no, el árbitro lo detecta y no la juega.
@@ -211,6 +236,13 @@ Repetidla al menos con otros puntos y otro robot averiado; es lo que pasará en 
 
 ```bash
 ros2 launch robcoop_lab p4_reto.launch.py disposicion:=aleatoria semilla:=7 averia:=tb3_2 nombre:=sim_reto_b
+```
+
+Subid los resultados, **fuera del contenedor** (terminal de Ubuntu, sin `[SIM]`):
+
+```bash
+cd ~/robcoop-docker/ws/src/robcoop_lab
+git add resultados/p4 && git commit -m "P4: misiones en Gazebo" && git push
 ```
 
 Argumentos de `p4_reto` (el día de la demostración los fija el profesor):
@@ -249,7 +281,8 @@ Los robots ya están en la arena y vosotros en `modo_real`, porque venís del pa
 
 ## Paso 5 · Demostración (sesión 4, delante de la clase)
 
-1. Antes de la primera demostración, **todas las parejas** hacen commit de su `reto_config.py`:
+1. Antes de la primera demostración, **todas las parejas** hacen commit de su `reto_config.py`
+   (fuera del contenedor, terminal sin `[REAL]`):
    ```bash
    cd ~/robcoop-docker/ws/src/robcoop_lab && git add -A && git commit -m "P4: configuración de la demo" && git push
    ```
@@ -291,7 +324,7 @@ Todo en la terminal de Ubuntu, **fuera del contenedor** (sin `[SIM]`/`[REAL]` en
    cd ~/robcoop-docker/ws/src/robcoop_lab
    git status -s                          # los resultados nuevos salen con ??
    git add -A && git commit -m "P4: entrega" && git push
-   git tag p4 && git push origin p4
+   git tag -f p4 && git push -f origin p4   # -f: mueve la etiqueta si ya la habíais creado
    git ls-remote --tags origin            # tiene que aparecer refs/tags/p4
    ```
 2. **Vídeo** de 2 minutos como máximo (MP4, 100 MB como máximo, o un enlace): el mejor intento
@@ -339,6 +372,8 @@ ejecución en Gazebo.
 | «FASE 3 NO completada» con H cerca del Lloyd ideal | Falta tiempo para afinar los 2 cm: subid `K_COBERTURA`. En real, si el robot oscila alrededor del centroide, bajadla |
 | «FASE 4 NO completada» y un robot parado con «Filtro de seguridad: obstáculo delante» | El robot averiado le corta el paso hacia su centroide. Son puntos parciales; es raro, repetid el intento |
 | La misión termina con «Nadie ha averiado un robot en 45 s» | Se lanzó con `averia:=profesor` y nadie ejecutó `ros2 run robcoop_lab averia tb3_i` |
+| `git`: «fatal: not a git repository» | Estáis dentro del contenedor (`[SIM]`/`[REAL]` en el prompt). Las órdenes `git` van en otra terminal de Ubuntu, en `~/robcoop-docker/ws/src/robcoop_lab` |
+| `git tag p4`: «tag 'p4' already exists» | Ya la creasteis antes: `git tag -f p4 && git push -f origin p4` |
 | `Package 'robcoop_lab' not found` o no existe `check_p4` | Falta compilar tras el paso 0: `cb` |
 | En real, los robots no acaban donde dice RViz | Robots mal colocados en sus marcas al lanzar `p4_real` |
 | En real, un robot sigue moviéndose al cerrar | `ros2 run robcoop_lab parar` y avisad al profesor |

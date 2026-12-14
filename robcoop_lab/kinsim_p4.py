@@ -198,7 +198,7 @@ def main():
         cfg = mc.load_config(n=a.n)
     except ValueError as e:
         raise SystemExit(str(e))
-    t0 = time.time()
+    t0 = time.perf_counter()
     r = simulate(cfg, a.disposicion, a.puntos, a.semilla, a.n, a.averia, density=a.densidad)
     lay = 'puntos propios' if a.puntos.strip() else a.disposicion + \
         (f' (semilla {a.semilla})' if a.disposicion == 'aleatoria' else '')
@@ -209,7 +209,7 @@ def main():
     if 'error' in r['phases']['inspeccion']:
         print(f'  la subasta ha fallado: {r["phases"]["inspeccion"]["error"]}')
     print(mc.format_scoreboard(r['phases'], r['scoreboard'], r['min_dist']))
-    print(f'  (simulado en {time.time() - t0:.1f} s)')
+    print(f'  (simulado en {time.perf_counter() - t0:.1f} s)')
     if a.plot:
         import matplotlib.pyplot as plt
         plot(r, f'kinsim_p4 · {lay}')

@@ -10,6 +10,7 @@ La pose sale de TF:  map -> tb3_i/odom -> tb3_i/base_footprint
   - real:       lo publica anchor_node (p1_real.launch.py) a partir de las marcas del suelo
 """
 import math
+import time
 
 from geometry_msgs.msg import Twist
 from rclpy.qos import qos_profile_sensor_data
@@ -49,14 +50,24 @@ class RobotInterface:
             node.create_subscription(LaserScan, f'/{self.ns}/scan', self._on_scan,
                                      qos_profile_sensor_data)
 
+    # Último aviso de LiDAR por robot, compartido por todos los nodos del proceso: un
+    # agent_node lleva tres (consenso, subasta, cobertura) y así avisa una vez, no tres.
+    _lidar_warned = {}
+    LIDAR_WARN_PERIOD = 30.0  # s entre avisos
+
     def _on_scan(self, msg):
         self.safety.update_scan(msg)
         if scan_is_degenerate(msg):
+            now = time.monotonic()
+            last = RobotInterface._lidar_warned.get(self.ns)
+            if last is not None and now - last < self.LIDAR_WARN_PERIOD:
+                return
+            RobotInterface._lidar_warned[self.ns] = now
             self.node.get_logger().warn(
                 f'{self.ns}: el LiDAR marca {msg.range_min:.2f} m en todos los rayos, es decir, '
                 'NO está midiendo (no se esquivarán obstáculos). En simulación: cerrad la '
                 'simulación y relanzadla con render:=software. Con el robot real: avisad al '
-                'profesor.', throttle_duration_sec=10.0)
+                'profesor.')
 
     def pose(self):
         """(x, y, θ) del robot en 'map' con la última TF disponible, o None."""

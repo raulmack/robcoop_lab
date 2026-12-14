@@ -182,11 +182,14 @@ Mirad los mensajes de una ronda en otra terminal mientras se repite el experimen
 mueven), útil para ver las rondas sin esperar.
 
 **Grafo de nodos para el informe.** En una tercera terminal (`./robcoop.sh shell`), con la
-simulación en marcha, lanzad `ros2 run rqt_graph rqt_graph` y repetid un experimento
-(C dura unos 20 s). Mientras los robots se mueven: desplegable **Nodes/Topics (all)**, botón de
-refrescar y, si queda muy cargado, marcad **Hide: tf**. Guardadlo con el icono *Save as image* en
-`~/ws/src/robcoop_lab/resultados/p2/grafo.png`. Si el experimento lo hacéis solo para la captura,
-borrad después sus ficheros (`rm resultados/p2/<nombre>.*`).
+simulación en marcha, lanzad `ros2 run rqt_graph rqt_graph --clear-config` (sin `--clear-config`
+puede abrirse partido en dos ventanas que no responden). Antes de lanzar el experimento elegid
+**Nodes/Topics (all)** y marcad **Hide: tf** (si no, las flechas de `/tf` tapan todo). Repetid un
+experimento largo, por ejemplo la disposición B con `criterio:=suma` (unos 37 s), y en cuanto los
+robots empiecen a moverse pulsad el botón de refrescar. Guardadlo con el icono *Save as image* como
+`/home/ros/ws/src/robcoop_lab/resultados/p2/grafo.png` (no con el nombre que propone,
+`rosgraph_V.png`). Si el experimento lo hacéis solo para la captura, borrad después sus ficheros
+(`rm resultados/p2/<nombre>.*`).
 
 > **Para repetir desde las marcas:** Ctrl+C en la terminal 1 y volver a lanzar. Al acabar un
 > experimento los robots se quedan donde terminaron; si no relanzáis, el siguiente saldría de ahí y sus
@@ -333,4 +336,5 @@ final de la sesión 4.
 | En real, el robot sigue moviéndose al cerrar | `ros2 run robcoop_lab parar` y avisad al profesor |
 | Vuestro repositorio no está en este PC (p. ej. hicisteis la P1 en otro) | Como en la P1: `gh auth login`, `gh auth setup-git`, `git config --global user.name/user.email` y `git clone` de vuestro repo en `~/robcoop-docker/ws/src`; después, el paso 0 |
 | `git push` o `git ls-remote`: «Invalid username or token» / «Authentication failed» | Git no está usando el token de `gh`: `gh auth status` (si no estáis conectados, `gh auth login`) y después `gh auth setup-git`; repetid el comando |
+| `rqt_graph` se abre en dos ventanas, una vacía, y no responde | Recupera una configuración guardada que falla en WSL: cerradlo y lanzadlo con `ros2 run rqt_graph rqt_graph --clear-config`. Si aun así no va, captura de pantalla con Win + Mayús + S |
 | El profesor publica un arreglo en la plantilla cuando ya habéis programado | **No** repitáis el comando del paso 0 tal cual: sobrescribiría vuestra `auction_law.py` con la vacía. Añadid también vuestro fichero a la lista de excluidos: `git fetch plantilla` y `git checkout plantilla/main -- . ':!robcoop_lab/consensus_law.py' ':!robcoop_lab/formations.py' ':!robcoop_lab/graphs.py' ':!robcoop_lab/auction_law.py' ':!resultados'`; luego `cb`. Si ya os ha pasado y no habéis hecho commit: `git checkout HEAD -- robcoop_lab/auction_law.py`; si ya hicisteis commit, buscad el vuestro con `git log --oneline -- robcoop_lab/auction_law.py` y `git checkout <commit> -- robcoop_lab/auction_law.py` |

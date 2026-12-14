@@ -44,6 +44,9 @@ def sim_actions(context, n, rviz_config=None, poses=None):
         actions.append(GroupAction([SetEnvironmentVariable('LIBGL_ALWAYS_SOFTWARE', '1'),
                                     gazebo]))
     else:
+        actions.append(LogInfo(msg='[robcoop] Gazebo con la GPU. Si los robots no avanzan y sale '
+                                   '«el LiDAR marca 0.12 m en todos los rayos», cerrad y relanzad '
+                                   'con render:=software'))
         actions.append(gazebo)
     if rviz_config is not None and arg('rviz').lower() in ('true', '1'):
         robots = [f'tb3_{i}' for i in range(n)]
