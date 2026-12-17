@@ -88,6 +88,49 @@ El agente no añade nada nuevo: arranca los mismos `consensus_node`, `auction_no
 `coverage_node` de las prácticas, con los parámetros que salen de `reto_config.py`. Los tres están
 siempre vivos y publican su estado; solo mueve el robot el que el árbitro tiene activado.
 
+### Cómo encajan los ficheros
+
+Hay muchos ficheros, pero se ordenan en capas. Cada capa usa la de debajo y vosotros solo tocáis
+la última:
+
+| Capa | Ficheros | Qué hacen |
+|---|---|---|
+| Lanzadores | `p4_sim.launch.py`, `p4_real.launch.py`, `p4_reto.launch.py` | Simulación o robots reales; la misión (lee `reto_config.py`) |
+| Procesos ROS | `agent_node` (uno por robot), `mission_node`, `anchor_node`, `parar`, `averia` | Robots, árbitro, marco `map` en real, parada y avería a mano |
+| Nodos de las prácticas | `consensus_node`, `auction_node`, `coverage_node`, `robot_api.py` | Comportamientos de cada robot; pose por TF y órdenes por `cmd_vel` |
+| Lógica sin ROS | `mission_core`, `auction_core`, `coverage_core`, `graphs`, `formations`, `tasks`, `arena`, `kinematics`, `navigation`, `safety` | Reglas y marcador, subasta, rejilla y celdas, grafo, formaciones, puntos, marcas, punto de control, ir a un punto, filtro de seguridad |
+| **Lo vuestro** | **`consensus_law.py`, `auction_law.py`, `coverage_law.py`, `reto_config.py`** | Las tres leyes y las cinco decisiones |
+
+`kinsim_p4`, `check_p4` y `plot_p4` no usan ROS: juegan la misión, la comprueban y la dibujan con
+las mismas capas de abajo.
+
+**Dentro de un robot** (`agent_node`), cada nodo junta sus datos, llama a vuestra ley y manda la
+velocidad a las ruedas:
+
+```
+consensus_node ── consensus_law.consensus_velocity ── kinematics (u → v, ω) ─┐
+auction_node   ── auction_law (pujas y ruta) ───────── navigation (ir al punto) ┼─► robot_api.send ─► safety ─► /tb3_i/cmd_vel
+coverage_node  ── coverage_law (celda, centroide, u) ── coverage_core ─────────┘
+                       ▲ pose: robot_api.pose() lee la TF map → tb3_i/base_footprint
+```
+
+**Entre procesos** todo son topics. El árbitro no mueve ningún robot: activa el comportamiento de
+cada fase y escucha.
+
+| Fase | El árbitro publica | Los robots publican |
+|---|---|---|
+| Espera | — | `/tb3_i/consensus/state`, `/tb3_i/auction/status`, `/tb3_i/coverage/state` (¿vivos y en su marca?) |
+| 1 Formación | `/consensus/enable` = True | `/tb3_i/consensus/state`, que leen sus vecinos del grafo |
+| 2 Subasta | `/auction/announce`, `/auction/award` | `/auction/bid`, una puja por punto |
+| 2 Inspección | `/auction/start` | `/auction/reached` en cada punto |
+| 3 Cobertura | `/coverage/enable` = True | `/tb3_i/coverage/state` a todos (es también el latido) |
+| 4 Avería | `/tb3_k/coverage/fail` = True | `tb3_k` deja de publicar; los demás lo excluyen tras 1 s |
+| Fin o `parar` | `enable` = False, `/auction/stop`, `/reto/stop` | — |
+
+Además, el árbitro publica `/reto/markers` para RViz y guarda `resultados/p4/<nombre>.csv` y
+`.json`, que lee `plot_p4`. Podéis ver cualquier mensaje en directo con `ros2 topic list` y
+`ros2 topic echo <topic>`.
+
 ---
 
 ## Paso 0 · Traer el reto a vuestro repositorio (10 min)
@@ -261,6 +304,15 @@ Argumentos de `p4_reto` (el día de la demostración los fija el profesor):
 ## Paso 4 · Ensayo con robots reales (sesión 4, 5 min al acabar vuestro turno de la P3)
 
 Los robots ya están en la arena y vosotros en `modo_real`, porque venís del paso 6 de la P3.
+
+> **Marcas en el suelo.** La arena tiene cinta en el centro (cruz con flechas hacia +x y +y), en
+> las marcas de salida (cruz y flecha hacia donde mira cada robot) y en cada punto de inspección:
+> los de la disposición A y, de otro color, los de la demostración. Los robots no ven la cinta:
+> sirve para colocarlos y para ver con qué precisión llegan. Un punto cuenta cuando el **punto de
+> control** (10 cm por delante del eje de las ruedas) queda a menos de 8 cm, así que la cruz queda
+> bajo el frente del robot, no bajo su centro. La odometría se desvía unos centímetros por minuto:
+> al final de la misión un robot puede dar un punto por alcanzado con la cruz a varios centímetros.
+> El árbitro cuenta lo que mide el robot; esa diferencia es un buen dato para la memoria.
 
 1. Colocad `tb3_0`, `tb3_1` y `tb3_2` sobre sus marcas, mirando en la dirección de la flecha.
 2. **Terminal 1**, anclar los robots y abrir RViz con la misión (Ctrl+C antes en `p3_real`):
